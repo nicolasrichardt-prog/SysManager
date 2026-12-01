@@ -1200,8 +1200,8 @@
           <i class="fa-solid fa-bell"></i>
         </div>
         <div class="small lh-sm">
-          <strong class="text-dark d-block">Receba seu resumo diário no canto da tela</strong>
-          <span class="text-muted">Receba seu resumo diário no canto da tela assim que abrir o navegador (mesmo com o SysManager fechado).</span>
+          <strong class="text-dark d-block" id="bannerPushTitulo">Receba seu resumo diário no canto da tela</strong>
+          <span class="text-muted" id="bannerPushTexto">Receba seu resumo diário no canto da tela assim que abrir o navegador (mesmo com o SysManager fechado).</span>
         </div>
       </div>
       <div class="d-flex align-items-center gap-2 ms-auto">
@@ -10775,6 +10775,8 @@
       briefingQueryTratado: false,
       inicializadoParaEmail: '',
       autoSyncTentado: false,
+      autoRecuperacaoTentada: false,
+      autoRecuperacaoFalhou: false,
       catchupTimerId: null
     };
 
@@ -10838,6 +10840,104 @@
       return '';
     }
 
+    function isPushOptOutLocal() {
+      try {
+        return localStorage.getItem('SYSMANAGER_PUSH_OPT_OUT') === '1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function setPushOptOutLocal(flag) {
+      try {
+        if (flag) localStorage.setItem('SYSMANAGER_PUSH_OPT_OUT', '1');
+        else localStorage.removeItem('SYSMANAGER_PUSH_OPT_OUT');
+      } catch (e) {}
+    }
+
+    async function salvarMetaUsuarioPushNoCache(user) {
+      if (typeof caches === 'undefined' || !user || !user.email) return;
+      try {
+        const meta = {
+          appsScriptUrl: activeAppsScriptUrl,
+          usuarioId: user.id || 'USR-1',
+          usuarioEmail: user.email,
+          usuarioNome: user.nome || '',
+          dispositivo: detectarDispositivoNavegador()
+        };
+        const cache = await caches.open('sysmanager-push-state');
+        await cache.put('/__push_user_meta', new Response(JSON.stringify(meta), {
+          headers: { 'Content-Type': 'application/json' }
+        }));
+      } catch (e) {}
+    }
+
+    async function limparMetaUsuarioPushDoCache() {
+      if (typeof caches === 'undefined') return;
+      try {
+        const cache = await caches.open('sysmanager-push-state');
+        await cache.delete('/__push_user_meta');
+      } catch (e) {}
+    }
+
+    async function tentarAutoRecuperarPushSilencioso() {
+      if (!suportaWebPush() || Notification.permission !== 'granted') return null;
+      if (!appState.currentUser || !appState.currentUser.email) return null;
+      if (isPushOptOutLocal() || pushManagerState.autoRecuperacaoTentada) return null;
+
+      pushManagerState.autoRecuperacaoTentada = true;
+      try {
+        const reg = await registrarServiceWorkerPush();
+        if (!reg || !reg.pushManager) {
+          pushManagerState.autoRecuperacaoFalhou = true;
+          return null;
+        }
+
+        const vapidKey = await obterVapidPublicKeyAtiva();
+        if (!vapidKey) {
+          pushManagerState.autoRecuperacaoFalhou = true;
+          return null;
+        }
+
+        const novaSub = await comTimeoutPush(
+          reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapidKey)
+          }),
+          10000,
+          'Timeout na auto-recuperação Web Push'
+        );
+
+        const subJson = (novaSub && typeof novaSub.toJSON === 'function') ? novaSub.toJSON() : null;
+        if (!subJson || !subJson.endpoint || !subJson.keys || !subJson.keys.p256dh || !subJson.keys.auth) {
+          pushManagerState.autoRecuperacaoFalhou = true;
+          return null;
+        }
+
+        pushManagerState.subscription = novaSub;
+        pushManagerState.autoRecuperacaoFalhou = false;
+        salvarMetaUsuarioPushNoCache(appState.currentUser);
+
+        executarNoServidor('salvarPushSubscription', {
+          subscription: subJson,
+          usuarioId: appState.currentUser.id || 'USR-1',
+          usuarioEmail: appState.currentUser.email,
+          usuarioNome: appState.currentUser.nome || '',
+          dispositivo: detectarDispositivoNavegador()
+        }, function (res) {
+          if (res && res.success) {
+            consultarStatusPushBackend(novaSub);
+          }
+        });
+
+        return novaSub;
+      } catch (errRecup) {
+        pushManagerState.autoRecuperacaoFalhou = true;
+        console.warn('Auto-recuperação silenciosa Web Push falhou:', errRecup);
+        return null;
+      }
+    }
+
     async function registrarServiceWorkerPush() {
       if (!suportaWebPush()) return null;
 
@@ -10846,6 +10946,8 @@
         navigator.serviceWorker.addEventListener('message', function (event) {
           if (event && event.data && event.data.type === 'OPEN_DAILY_BRIEFING') {
             abrirModalResumoDiarioBriefing();
+          } else if (event && event.data && event.data.type === 'PUSH_SUBSCRIPTION_ROTATED') {
+            atualizarEstadoPushUI(true);
           }
         });
       }
@@ -10960,7 +11062,13 @@
       if (statusBox) statusBox.classList.remove('opacity-75');
 
       const perm = Notification.permission;
-      const sub = await obterSubscriptionAtualNavegador();
+      let sub = await obterSubscriptionAtualNavegador();
+      if (perm === 'granted' && !sub && appState.currentUser && appState.currentUser.email && !isPushOptOutLocal() && !pushManagerState.autoRecuperacaoTentada) {
+        sub = await tentarAutoRecuperarPushSilencioso();
+      }
+      if (perm === 'granted' && sub && appState.currentUser && appState.currentUser.email) {
+        salvarMetaUsuarioPushNoCache(appState.currentUser);
+      }
       const ativoLocal = (perm === 'granted' && Boolean(sub));
 
       if (permBadge) {
@@ -10976,9 +11084,27 @@
         }
       }
 
-      const jaDispensado = localStorage.getItem('SYSMANAGER_PUSH_BANNER_DISMISSED') === '1';
+      let jaDispensado = false;
+      try {
+        jaDispensado = localStorage.getItem('SYSMANAGER_PUSH_BANNER_DISMISSED') === '1';
+      } catch (e) {}
       if (banner) {
-        if (appState.currentUser && perm === 'default' && !sub && !jaDispensado) {
+        const deveMostrarBanner = Boolean(
+          appState.currentUser &&
+          !sub &&
+          !isPushOptOutLocal() &&
+          ((perm === 'default' && !jaDispensado) || (perm === 'granted' && pushManagerState.autoRecuperacaoFalhou))
+        );
+        if (deveMostrarBanner) {
+          const bannerTituloEl = document.getElementById('bannerPushTitulo');
+          const bannerTextoEl = document.getElementById('bannerPushTexto');
+          if (perm === 'granted' && !sub) {
+            if (bannerTituloEl) bannerTituloEl.innerText = 'A conexão de alertas deste navegador expirou';
+            if (bannerTextoEl) bannerTextoEl.innerText = 'O Chrome renovou a inscrição de notificações. Clique em "Ativar agora" para voltar a receber o resumo diário às 08h00.';
+          } else {
+            if (bannerTituloEl) bannerTituloEl.innerText = 'Receba seu resumo diário no canto da tela';
+            if (bannerTextoEl) bannerTextoEl.innerText = 'Receba seu resumo diário no canto da tela assim que abrir o navegador (mesmo com o SysManager fechado).';
+          }
           banner.classList.remove('d-none');
           banner.classList.add('d-flex');
         } else {
@@ -11295,6 +11421,9 @@
         try {
           localStorage.setItem('SYSMANAGER_PUSH_BANNER_DISMISSED', '1');
         } catch (e) {}
+        setPushOptOutLocal(false);
+        pushManagerState.autoRecuperacaoFalhou = false;
+        salvarMetaUsuarioPushNoCache(appState.currentUser);
 
         mostrarToast('Alertas ativados neste navegador!');
         await atualizarEstadoPushUI(true);
@@ -11327,6 +11456,8 @@
           await sub.unsubscribe();
         }
         pushManagerState.subscription = null;
+        setPushOptOutLocal(true);
+        limparMetaUsuarioPushDoCache();
 
         if (endpoint || (appState.currentUser && appState.currentUser.email)) {
           await new Promise((resolve) => {
@@ -11825,13 +11956,15 @@
           } catch (eCacheRead) {}
         }
 
-        const reg = (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function')
+        if (isPushOptOutLocal()) return;
+
+        let reg = (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function')
           ? await navigator.serviceWorker.getRegistration('/')
           : null;
-        if (!reg || !reg.pushManager || typeof reg.showNotification !== 'function') return;
-
-        const sub = await reg.pushManager.getSubscription();
-        if (!sub) return;
+        if (!reg) {
+          reg = await registrarServiceWorkerPush();
+        }
+        if (!reg || typeof reg.showNotification !== 'function') return;
 
         const { emFoco, futurasProx3Dias } = obterBriefingUsuarioLocal();
         const nomeUsuario = limparNomeDev(user.nome || '') || (user.email ? user.email.split('@')[0] : 'Usuário');
