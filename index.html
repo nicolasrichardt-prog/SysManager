@@ -1158,6 +1158,10 @@
       </a>
 
       <div class="d-flex align-items-center gap-3 ms-auto">
+        <span id="badgeSincronizandoDados" class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 rounded-pill px-2 py-1 d-none align-items-center gap-1" style="font-size: 0.72rem;" title="Sincronizando dados com o Google Drive">
+          <span class="spinner-border spinner-border-sm" style="width: 11px; height: 11px; border-width: 1.5px;"></span>
+          <span class="d-none d-md-inline">Atualizando...</span>
+        </span>
         <!-- Perfil Autenticado Direto (Sem alternância manual de perfil) -->
         <div class="d-flex align-items-center bg-dark bg-opacity-50 border border-secondary border-opacity-25 rounded-pill px-3 py-1 text-white">
           <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
@@ -3036,7 +3040,10 @@
 
           <button type="button" class="btn btn-primary w-100 fw-semibold py-2" id="btnLoginEntrar" onclick="efetuarLoginEquipe()">
             <span id="btnLoginTexto"><i class="fa-solid fa-right-to-bracket me-1"></i> Acessar Minha Esteira</span>
-            <span id="btnLoginSpinner" class="spinner-border spinner-border-sm ms-1 d-none"></span>
+            <span id="btnLoginSpinner" class="d-none align-items-center justify-content-center gap-2">
+              <span class="spinner-border spinner-border-sm"></span>
+              <span>Carregando sua esteira...</span>
+            </span>
           </button>
 
           <div class="text-center mt-3">
@@ -3327,6 +3334,8 @@
   <!-- JAVASCRIPT ULTRA RÁPIDO -->
   <script>
     let appState = {
+      autorizado: false,
+      precisaLogin: false,
       currentUser: null,
       usuarios: [],
       tarefas: [],
@@ -4765,6 +4774,98 @@
       });
     }
 
+    function obterChaveCacheUsuario(email) {
+      const norm = String(email || '').trim().toLowerCase();
+      return norm ? ('SYSMANAGER_CACHE_USER_' + norm) : '';
+    }
+
+    function setSincronizandoDadosUI(ativo) {
+      const badge = document.getElementById('badgeSincronizandoDados');
+      if (!badge) return;
+      if (ativo) {
+        badge.classList.remove('d-none');
+        badge.classList.add('d-inline-flex');
+      } else {
+        badge.classList.add('d-none');
+        badge.classList.remove('d-inline-flex');
+      }
+    }
+
+    function salvarCacheLocalUsuario(dadosExtras) {
+      try {
+        const extras = (dadosExtras && typeof dadosExtras === 'object') ? dadosExtras : {};
+        const emailRef = (
+          (appState.currentUser && appState.currentUser.email) ||
+          extras.emailAutenticado ||
+          localStorage.getItem('SYSMANAGER_USER_EMAIL') ||
+          ''
+        ).toString().trim().toLowerCase();
+        if (!emailRef) return;
+
+        const snapshot = {
+          autorizado: true,
+          precisaLogin: false,
+          emailAutenticado: emailRef,
+          currentUser: appState.currentUser || null,
+          usuarios: Array.isArray(appState.usuarios) ? appState.usuarios : [],
+          tarefas: Array.isArray(appState.tarefas) ? appState.tarefas : [],
+          solicitacoes: Array.isArray(appState.solicitacoes) ? appState.solicitacoes : [],
+          demandasFuturas: Array.isArray(appState.demandasFuturas) ? appState.demandasFuturas : [],
+          afastamentos: Array.isArray(appState.afastamentos) ? appState.afastamentos : [],
+          historicoFoco: Array.isArray(appState.historicoFoco) ? appState.historicoFoco : []
+        };
+        if (Array.isArray(extras.anotacoes)) snapshot.anotacoes = extras.anotacoes;
+        if (Array.isArray(extras.abasAnotacoes)) snapshot.abasAnotacoes = extras.abasAnotacoes;
+
+        const jsonStr = JSON.stringify(snapshot);
+        localStorage.setItem('SYSMANAGER_CACHE', jsonStr);
+        const chaveUser = obterChaveCacheUsuario(emailRef);
+        if (chaveUser) {
+          localStorage.setItem(chaveUser, jsonStr);
+        }
+      } catch (e) {}
+    }
+
+    function carregarCacheLocalUsuario(email) {
+      const emailNorm = String(email || '').trim().toLowerCase();
+      if (!emailNorm) return null;
+      try {
+        const chaveUser = obterChaveCacheUsuario(emailNorm);
+        const rawUser = chaveUser ? localStorage.getItem(chaveUser) : '';
+        if (rawUser) {
+          const parsedUser = JSON.parse(rawUser);
+          if (parsedUser && typeof parsedUser === 'object' && (Array.isArray(parsedUser.tarefas) || Array.isArray(parsedUser.usuarios))) {
+            parsedUser.autorizado = true;
+            parsedUser.precisaLogin = false;
+            parsedUser.__fromCache = true;
+            return parsedUser;
+          }
+        }
+
+        const rawGeral = localStorage.getItem('SYSMANAGER_CACHE');
+        if (rawGeral) {
+          const parsedGeral = JSON.parse(rawGeral);
+          const emailGeral = (
+            (parsedGeral && parsedGeral.currentUser && parsedGeral.currentUser.email) ||
+            (parsedGeral && parsedGeral.emailAutenticado) ||
+            ''
+          ).toString().trim().toLowerCase();
+          if (
+            parsedGeral &&
+            typeof parsedGeral === 'object' &&
+            emailGeral === emailNorm &&
+            (Array.isArray(parsedGeral.tarefas) || Array.isArray(parsedGeral.usuarios))
+          ) {
+            parsedGeral.autorizado = true;
+            parsedGeral.precisaLogin = false;
+            parsedGeral.__fromCache = true;
+            return parsedGeral;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       // 0. Auto-cura e restauração imediata de demandas não iniciadas no armazenamento local
       sanitizarECorrigirDemandasNaoIniciadas();
@@ -4819,26 +4920,18 @@
         inputAno.value = new Date().getFullYear();
       }
 
-      // 2. Se não houver e-mail salvo, abre imediatamente a tela de login com o banner do SysManager
-      const emailSalvo = localStorage.getItem('SYSMANAGER_USER_EMAIL');
+      // 2. Se não houver e-mail salvo, abre imediatamente a tela de login (sem chamada desperdiçada ao servidor)
+      const emailSalvo = (localStorage.getItem('SYSMANAGER_USER_EMAIL') || '').trim().toLowerCase();
       if (!emailSalvo) {
         abrirModalLogin();
       } else {
-        // Carrega dados do cache local em 0ms se existirem
-        const cache = localStorage.getItem('SYSMANAGER_CACHE');
-        if (cache) {
-          try {
-            const cacheParsed = JSON.parse(cache);
-            if (cacheParsed && typeof cacheParsed === 'object') {
-              cacheParsed.__fromCache = true;
-              renderizarDados(cacheParsed);
-            }
-          } catch(e) {}
+        const cacheUser = carregarCacheLocalUsuario(emailSalvo);
+        if (cacheUser) {
+          renderizarDados(cacheUser);
         }
+        // 3. Busca dados atualizados do servidor em segundo plano
+        carregarDados({ email: emailSalvo });
       }
-
-      // 3. Busca dados atualizados do servidor em segundo plano
-      carregarDados();
     });
 
     function parseDataLocal(str) {
@@ -4889,21 +4982,35 @@
       return Math.max(1, diffDias + 1);
     }
 
-    function carregarDados() {
-      const emailSalvo = localStorage.getItem('SYSMANAGER_USER_EMAIL') || '';
+    function carregarDados(opcoes) {
+      const opts = (opcoes && typeof opcoes === 'object') ? opcoes : {};
+      const emailAlvo = (opts.email || localStorage.getItem('SYSMANAGER_USER_EMAIL') || '').trim().toLowerCase();
+      setSincronizandoDadosUI(true);
       executarNoServidor(
         'getAppData',
-        { email: emailSalvo },
+        { email: emailAlvo },
         res => {
-          if (res && (res.usuarios || res.tarefas)) {
+          setSincronizandoDadosUI(false);
+          if (typeof opts.onSucesso === 'function') {
+            opts.onSucesso(res);
+            return;
+          }
+          if (res && (res.usuarios || res.tarefas || res.precisaLogin)) {
             renderizarDados(res);
           } else {
             renderizarDados(getMockData());
           }
         },
         err => {
+          setSincronizandoDadosUI(false);
+          if (typeof opts.onErro === 'function') {
+            opts.onErro(err);
+            return;
+          }
           console.error('Aviso ao carregar dados:', err);
-          abrirModalLogin('Não foi possível conectar ao servidor. Verifique sua conexão.');
+          if (!appState.autorizado || !appState.currentUser) {
+            abrirModalLogin('Não foi possível conectar ao servidor. Verifique sua conexão.');
+          }
         }
       );
     }
@@ -4958,70 +5065,88 @@
       }
 
       if (alerta) alerta.classList.add('d-none');
-      if (btnSpinner) btnSpinner.classList.remove('d-none');
+      if (btnSpinner) {
+        btnSpinner.classList.remove('d-none');
+        btnSpinner.classList.add('d-inline-flex');
+      }
       if (btnTexto) btnTexto.classList.add('d-none');
       if (btnEntrar) btnEntrar.disabled = true;
 
       const resetBotoesLogin = () => {
-        if (btnSpinner) btnSpinner.classList.add('d-none');
+        if (btnSpinner) {
+          btnSpinner.classList.add('d-none');
+          btnSpinner.classList.remove('d-inline-flex');
+        }
         if (btnTexto) btnTexto.classList.remove('d-none');
         if (btnEntrar) btnEntrar.disabled = false;
       };
 
-      // FAST-TRACK: Se for o Administrador (nicolasrichardt@gmail.com), acesso garantido imediato (0ms)!
-      if (email === 'nicolasrichardt@gmail.com') {
-        localStorage.setItem('SYSMANAGER_USER_EMAIL', email);
+      const cacheLocal = carregarCacheLocalUsuario(email);
+      if (cacheLocal) {
+        try { localStorage.setItem('SYSMANAGER_USER_EMAIL', email); } catch (eLs) {}
         resetBotoesLogin();
         fecharModalLogin();
-        carregarDados();
-        mostrarToast('Acesso concedido com sucesso! Bem-vindo, Administrador Nicolas.');
+        renderizarDados(cacheLocal);
+        carregarDados({ email: email });
+        const nomeExib = limparNomeDev((cacheLocal.currentUser && cacheLocal.currentUser.nome) || email);
+        mostrarToast('Bem-vindo(a), ' + nomeExib + '! Atualizando dados...');
         return;
       }
 
-      // Timeout de segurança (10s) para nunca deixar o spinner travado caso a rede oscile
+      // 1º acesso na máquina: mantém modal aberto com "Carregando sua esteira..." e unifica validação + dados em 1 única chamada
+      let finalizado = false;
       const timeoutSeguranca = setTimeout(() => {
+        if (finalizado) return;
+        finalizado = true;
         resetBotoesLogin();
+        setSincronizandoDadosUI(false);
         if (alerta && alertaMsg) {
           alertaMsg.innerText = 'Tempo de resposta esgotado. Tente novamente.';
           alerta.classList.remove('d-none');
         }
-      }, 10000);
+      }, 20000);
 
-      executarNoServidor(
-        'verificarEmailLogin',
-        { email: email },
-        res => {
+      carregarDados({
+        email: email,
+        onSucesso: res => {
+          if (finalizado) return;
+          finalizado = true;
           clearTimeout(timeoutSeguranca);
           resetBotoesLogin();
 
           if (res && res.autorizado) {
-            localStorage.setItem('SYSMANAGER_USER_EMAIL', res.email);
-            fecharModalLogin();
-            carregarDados();
-            mostrarToast('Acesso liberado! Bem-vindo(a), ' + (res.usuario ? res.usuario.nome : res.email));
+            try { localStorage.setItem('SYSMANAGER_USER_EMAIL', res.emailAutenticado || email); } catch (eLs) {}
+            renderizarDados(res);
+            const nomeLib = (res.currentUser && res.currentUser.nome) ? limparNomeDev(res.currentUser.nome) : (res.emailAutenticado || email);
+            mostrarToast('Acesso liberado! Bem-vindo(a), ' + nomeLib + '.');
           } else {
             if (alerta && alertaMsg) {
-              alertaMsg.innerText = (res && res.message) ? res.message : 'E-mail não autorizado na equipe.';
+              alertaMsg.innerText = (res && (res.error || res.message)) ? (res.error || res.message) : 'E-mail não autorizado na equipe.';
               alerta.classList.remove('d-none');
             }
           }
         },
-        err => {
+        onErro: err => {
+          if (finalizado) return;
+          finalizado = true;
           clearTimeout(timeoutSeguranca);
           resetBotoesLogin();
           if (alerta && alertaMsg) {
-            alertaMsg.innerText = 'Erro ao autenticar: ' + (err.message || err);
+            alertaMsg.innerText = 'Erro ao autenticar: ' + ((err && err.message) || err);
             alerta.classList.remove('d-none');
           }
         }
-      );
+      });
     }
 
     function fazerLogout() {
       if (confirm('Deseja realmente sair e trocar de conta Google?')) {
+        salvarCacheLocalUsuario();
         localStorage.removeItem('SYSMANAGER_USER_EMAIL');
         localStorage.removeItem('SYSMANAGER_CACHE');
         localStorage.removeItem('SYSMANAGER_LOCAL_EDITS');
+        appState.autorizado = false;
+        appState.precisaLogin = false;
         appState.currentUser = null;
         const input = document.getElementById('inputLoginEmail');
         if (input) input.value = '';
@@ -5120,11 +5245,6 @@
         }
       });
 
-      // Salva no cache local para abertura instantânea futura
-      try {
-        localStorage.setItem('SYSMANAGER_CACHE', JSON.stringify(appState));
-      } catch(e) {}
-
       // Recalcula tempo em produção
       appState.tarefas.forEach(t => {
         t.diasTrabalhados = calcularDiasEmProducao(t.dataInicio, t.dataConclusao, t.status, t.ativo);
@@ -5157,12 +5277,20 @@
         }
       }
 
-      // Se autenticado com sucesso, garante salvar no localStorage
+      appState.autorizado = true;
+      appState.precisaLogin = false;
+
+      // Se autenticado com sucesso, garante salvar e-mail e snapshot por usuário no localStorage
       if (appState.currentUser && appState.currentUser.email) {
         try {
           localStorage.setItem('SYSMANAGER_USER_EMAIL', appState.currentUser.email);
         } catch(e) {}
       }
+      salvarCacheLocalUsuario({
+        emailAutenticado: (appState.currentUser && appState.currentUser.email) || dados.emailAutenticado || '',
+        anotacoes: dados.anotacoes,
+        abasAnotacoes: dados.abasAnotacoes
+      });
 
       sincronizarAnotacoesRecebidasDoServidor(dados.anotacoes, dados.abasAnotacoes, isAuthoritative);
 
@@ -5176,8 +5304,10 @@
       atualizarAbaAnotacoes();
       atualizarTabelaUsuarios();
       inicializarTooltips();
-      inicializarPushAposLogin();
-      agendarTimerConfirmacaoFoco5Min();
+      if (isAuthoritative) {
+        inicializarPushAposLogin();
+        agendarTimerConfirmacaoFoco5Min();
+      }
     }
 
     /**
