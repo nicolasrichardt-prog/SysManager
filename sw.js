@@ -82,3 +82,67 @@ self.addEventListener('notificationclick', function (event) {
     })
   );
 });
+
+var SYSMANAGER_VAPID_PUBLIC_KEY = 'BJqDopb3x4JAaKo4evVkZ6Ksq2l37E6uc83GjqXC1g7v-u0WnNhItnKJF331nVOMEis9SC0AZipnlgnne2d4rzk';
+
+function urlBase64ToUint8ArraySw(base64String) {
+  var padding = '='.repeat((4 - base64String.length % 4) % 4);
+  var base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
+  var rawData = atob(base64);
+  var outputArray = new Uint8Array(rawData.length);
+  for (var i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+self.addEventListener('pushsubscriptionchange', function (event) {
+  var appKey = (event.oldSubscription && event.oldSubscription.options && event.oldSubscription.options.applicationServerKey)
+    || urlBase64ToUint8ArraySw(SYSMANAGER_VAPID_PUBLIC_KEY);
+
+  event.waitUntil(
+    self.registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: appKey
+    }).then(function (newSub) {
+      if (!newSub || typeof newSub.toJSON !== 'function') return null;
+      var subJson = newSub.toJSON();
+      if (!subJson || !subJson.endpoint || !subJson.keys || !subJson.keys.p256dh || !subJson.keys.auth) {
+        return null;
+      }
+      if (typeof caches === 'undefined') return null;
+
+      return caches.open('sysmanager-push-state').then(function (cache) {
+        return cache.match('/__push_user_meta').then(function (resp) {
+          if (!resp) return null;
+          return resp.json().then(function (meta) {
+            if (!meta || !meta.appsScriptUrl || !meta.usuarioEmail) return null;
+            return fetch(meta.appsScriptUrl, {
+              method: 'POST',
+              mode: 'cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'salvarPushSubscription',
+                data: {
+                  subscription: subJson,
+                  usuarioId: meta.usuarioId || 'USR-1',
+                  usuarioEmail: meta.usuarioEmail,
+                  usuarioNome: meta.usuarioNome || '',
+                  dispositivo: meta.dispositivo || 'Navegador Desktop/Mobile'
+                }
+              })
+            }).then(function () {
+              return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
+                for (var i = 0; i < clientList.length; i++) {
+                  try {
+                    clientList[i].postMessage({ type: 'PUSH_SUBSCRIPTION_ROTATED' });
+                  } catch (eMsg) {}
+                }
+              });
+            });
+          });
+        });
+      });
+    }).catch(function () {})
+  );
+});
