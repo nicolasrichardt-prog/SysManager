@@ -4024,6 +4024,7 @@
         else if (action === 'atualizarTarefa' || action === 'editarTarefa' || action === 'salvarEdicaoTarefa') runner.atualizarTarefa(data);
         else if (action === 'cadastrarUsuario') runner.cadastrarUsuario(data);
         else if (action === 'atualizarUsuario') runner.atualizarUsuario(data);
+        else if (action === 'atualizarFotoUsuario') runner.atualizarFotoUsuario(data);
         else if (action === 'excluirUsuario') runner.excluirUsuario(data.usuarioId || data.id || data);
         else if (action === 'cadastrarDemandaFutura') runner.cadastrarDemandaFutura(data);
         else if (action === 'atualizarDemandaFutura') runner.atualizarDemandaFutura(data);
@@ -5555,6 +5556,9 @@
         (dados && dados.currentUser && Object.prototype.hasOwnProperty.call(dados.currentUser, 'foto')) ||
         (Array.isArray(dados && dados.usuarios) && dados.usuarios.some(x => x && Object.prototype.hasOwnProperty.call(x, 'foto')))
       );
+      const serverCurFoto = (dados && dados.currentUser && ehFotoPerfilValida(dados.currentUser.foto))
+        ? dados.currentUser.foto.trim()
+        : '';
 
       const processarUsuario = (u) => {
         if (!u) return;
@@ -5608,6 +5612,40 @@
           } else if (ehFotoPerfilValida(parLista.foto) && !ehFotoPerfilValida(cur.foto)) {
             cur.foto = parLista.foto;
           }
+        }
+
+        if (isAuthoritative && servidorSuportaFoto && curEmail && !window.__fotoAutoSyncEmAndamento) {
+          try {
+            const keyPending = obterChaveFotoPendenteLocal(curEmail);
+            const keyRem = obterChaveFotoRemovidaLocal(curEmail);
+            const temPendente = keyPending ? (localStorage.getItem(keyPending) === '1') : false;
+            const querRemover = keyRem ? (localStorage.getItem(keyRem) === '1') : false;
+            const precisaUpload = (!serverCurFoto && ehFotoPerfilValida(cur.foto)) ||
+              (Boolean(serverCurFoto) && !ehFotoPerfilValida(cur.foto) && querRemover);
+
+            if (temPendente && precisaUpload) {
+              window.__fotoAutoSyncEmAndamento = true;
+              const fotoParaEnviar = ehFotoPerfilValida(cur.foto) ? cur.foto.trim() : '';
+              executarNoServidor('atualizarFotoUsuario', {
+                usuarioId: cur.id || '',
+                email: curEmail,
+                foto: fotoParaEnviar
+              }, res => {
+                window.__fotoAutoSyncEmAndamento = false;
+                if (res && res.success) {
+                  try {
+                    if (keyPending) localStorage.removeItem(keyPending);
+                    if (!fotoParaEnviar && keyRem) localStorage.removeItem(keyRem);
+                  } catch (e) {}
+                  salvarCacheLocalUsuario();
+                }
+              }, () => {
+                window.__fotoAutoSyncEmAndamento = false;
+              });
+            } else if (temPendente && serverCurFoto && ehFotoPerfilValida(cur.foto)) {
+              if (keyPending) localStorage.removeItem(keyPending);
+            }
+          } catch (e) {}
         }
       }
     }
@@ -5749,10 +5787,10 @@
               return canvas.toDataURL('image/jpeg', q);
             };
 
-            let dataUrl = gerarDataUrl(128, 0.78);
-            if (dataUrl.length > 9000) dataUrl = gerarDataUrl(128, 0.60);
-            if (dataUrl.length > 11000) dataUrl = gerarDataUrl(96, 0.65);
-            if (dataUrl.length > 14000) dataUrl = gerarDataUrl(80, 0.55);
+            let dataUrl = gerarDataUrl(112, 0.74);
+            if (dataUrl.length > 7500) dataUrl = gerarDataUrl(112, 0.58);
+            if (dataUrl.length > 9500) dataUrl = gerarDataUrl(96, 0.62);
+            if (dataUrl.length > 12000) dataUrl = gerarDataUrl(80, 0.55);
 
             fotoPerfilRascunho = dataUrl;
             atualizarPreviewModalFotoPerfil(dataUrl);
@@ -5856,8 +5894,21 @@
             } catch (e) {}
           }
           salvarCacheLocalUsuario();
+        } else {
+          console.warn('Falha ao salvar foto no servidor:', res);
+          const msgSrv = (res && (res.message || res.error)) ? String(res.message || res.error) : '';
+          if (msgSrv.includes('não reconhecida')) {
+            mostrarToast('Foto salva só neste navegador. Publique a Nova versão do Code.gs no Apps Script para aparecer para a equipe.');
+          } else if (msgSrv) {
+            mostrarToast('Foto salva localmente. Aviso do servidor: ' + msgSrv);
+          } else {
+            mostrarToast('Foto salva localmente, mas o servidor não confirmou a gravação.');
+          }
         }
-      }, () => {});
+      }, err => {
+        console.error('Erro de comunicação ao salvar foto:', err);
+        mostrarToast('Foto salva localmente (sem conexão com o Apps Script no momento).');
+      });
     }
     window.salvarFotoPerfilUsuario = salvarFotoPerfilUsuario;
 
