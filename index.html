@@ -66,6 +66,12 @@
       font-weight: 800;
       letter-spacing: -0.5px;
       color: #fff;
+      cursor: pointer;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .brand-logo:hover {
+      opacity: 0.92;
+      transform: translateY(-0.5px);
     }
     .brand-logo span {
       color: #38bdf8;
@@ -681,6 +687,64 @@
       letter-spacing: 0.5px;
       box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
     }
+    .dev-avatar-circle.dev-avatar-com-foto {
+      padding: 0;
+      overflow: hidden;
+      background: #e2e8f0;
+      border: 1.5px solid rgba(37, 99, 235, 0.35);
+    }
+    .dev-avatar-circle.dev-avatar-com-foto img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .navbar-avatar-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      position: relative;
+      overflow: hidden;
+      padding: 0;
+      border: 2px solid rgba(96, 165, 250, 0.55);
+      background: #2563eb;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .navbar-avatar-btn:hover,
+    .navbar-avatar-btn:focus-visible {
+      transform: scale(1.06);
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.32);
+      outline: none;
+    }
+    .navbar-avatar-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .navbar-avatar-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+    .navbar-avatar-btn:hover .navbar-avatar-overlay,
+    .navbar-avatar-btn:focus-visible .navbar-avatar-overlay {
+      opacity: 1;
+    }
 
     #tabelaRelatorioDoc thead th {
       background-color: #0f172a !important;
@@ -1107,26 +1171,44 @@
       min-width: 175px;
       font-weight: 600;
     }
-    .btn-semana-nav {
-      background: rgba(255, 255, 255, 0.10);
-      color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.22);
+    .semana-nav-grupo {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 50rem;
+      padding: 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
     }
-    .btn-semana-nav:hover {
-      background: rgba(255, 255, 255, 0.20);
+    .btn-semana-nav {
+      background: transparent;
+      color: #cbd5e1;
+      border: none !important;
+      border-radius: 50rem !important;
+      padding: 4px 10px !important;
+      line-height: 1.2;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .btn-semana-nav:hover,
+    .btn-semana-nav:focus-visible {
+      background: rgba(255, 255, 255, 0.16);
       color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.35);
     }
     .btn-semana-hoje {
-      background: #2563eb;
-      color: #ffffff;
-      border: 1px solid #3b82f6;
-      font-weight: 600;
+      background: #ffffff;
+      color: #0f172a;
+      border: none !important;
+      border-radius: 50rem !important;
+      font-weight: 700;
+      padding: 4px 14px !important;
+      line-height: 1.2;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      transition: background 0.15s ease, color 0.15s ease;
     }
-    .btn-semana-hoje:hover {
-      background: #1d4ed8;
-      color: #ffffff;
-      border-color: #2563eb;
+    .btn-semana-hoje:hover,
+    .btn-semana-hoje:focus-visible {
+      background: #e2e8f0;
+      color: #0f172a;
     }
     .semana-agil-corpo {
       padding: 16px 20px 20px;
@@ -1152,7 +1234,7 @@
   <!-- NAVBAR -->
   <nav class="navbar navbar-expand-lg navbar-dark navbar-custom py-2 px-3 sticky-top">
     <div class="container-fluid">
-      <a class="navbar-brand d-flex align-items-center gap-2 brand-logo" href="#" title="SM - Sys Manager">
+      <a class="navbar-brand d-flex align-items-center gap-2 brand-logo" href="#" onclick="irParaPaginaInicialEsteira(event)" role="button" title="Voltar para Minha Esteira Ágil">
         <span class="badge bg-primary text-white fw-bold px-2 py-1 fs-5 shadow-sm">SM</span>
         <span class="text-white-50 fw-normal fs-6 ms-1">• Sys Manager</span>
       </a>
@@ -1164,12 +1246,19 @@
         </span>
         <!-- Perfil Autenticado Direto (Sem alternância manual de perfil) -->
         <div class="d-flex align-items-center bg-dark bg-opacity-50 border border-secondary border-opacity-25 rounded-pill px-3 py-1 text-white">
-          <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
-            <i class="fa-solid fa-user small"></i>
-          </div>
+          <button type="button"
+                  id="btnAvatarNavbarUsuario"
+                  class="navbar-avatar-btn me-2"
+                  onclick="abrirModalFotoPerfilUsuario()"
+                  title="Clique para inserir ou alterar sua foto de perfil"
+                  aria-label="Alterar foto de perfil">
+            <img id="navbarUserFotoImg" class="d-none" alt="Foto do usuário">
+            <i id="navbarUserFotoIcone" class="fa-solid fa-user small"></i>
+            <span class="navbar-avatar-overlay"><i class="fa-solid fa-camera"></i></span>
+          </button>
           <div class="lh-sm text-start me-2">
             <div class="fw-bold small" id="navbarUserNome">Carregando...</div>
-            <div class="text-muted" style="font-size: 0.72rem;" id="navbarUserEmail">autenticando...</div>
+            <div style="font-size: 0.72rem; color: #94a3b8;" id="navbarUserEmail">autenticando...</div>
           </div>
           <span class="badge bg-primary rounded-pill small" id="navbarUserCargo">Dev</span>
         </div>
@@ -1547,14 +1636,14 @@
                     <i class="fa-solid fa-user me-1"></i>Minha Semana
                   </span>
 
-                  <div class="btn-group btn-group-sm" role="group" aria-label="Navegação da semana">
-                    <button type="button" class="btn btn-semana-nav rounded-start-pill px-2" onclick="navegarSemanaAgil(-1)" title="Semana anterior">
+                  <div class="semana-nav-grupo" role="group" aria-label="Navegação da semana">
+                    <button type="button" class="btn btn-sm btn-semana-nav" onclick="navegarSemanaAgil(-1)" title="Semana anterior">
                       <i class="fa-solid fa-chevron-left"></i>
                     </button>
-                    <button type="button" class="btn btn-semana-hoje px-3" onclick="navegarSemanaAgil(0)">
+                    <button type="button" class="btn btn-sm btn-semana-hoje" onclick="navegarSemanaAgil(0)">
                       Esta Semana
                     </button>
-                    <button type="button" class="btn btn-semana-nav rounded-end-pill px-2" onclick="navegarSemanaAgil(1)" title="Próxima semana">
+                    <button type="button" class="btn btn-sm btn-semana-nav" onclick="navegarSemanaAgil(1)" title="Próxima semana">
                       <i class="fa-solid fa-chevron-right"></i>
                     </button>
                   </div>
@@ -1985,8 +2074,8 @@
                   <th style="width: 11%; cursor: pointer;" onclick="ordenarRelatorioPorColuna('status', event)" title="Ordenar por Status (Shift+Clique para combinar)">
                     Status <span id="sortIndicator_status"><i class="fa-solid fa-sort ms-1 small" id="sortIcon_status"></i></span>
                   </th>
-                  <th style="width: 9%; cursor: pointer;" onclick="ordenarRelatorioPorColuna('prazoFinal', event)" title="Ordenar por Prazo Final (Shift+Clique para combinar)">
-                    Prazo Final <span id="sortIndicator_prazoFinal"><i class="fa-solid fa-sort ms-1 small" id="sortIcon_prazoFinal"></i></span>
+                  <th style="width: 9%; cursor: pointer;" onclick="ordenarRelatorioPorColuna('prazoFinal', event)" title="Ordenar por Conclusão (Shift+Clique para combinar)">
+                    Conclusão <span id="sortIndicator_prazoFinal"><i class="fa-solid fa-sort ms-1 small" id="sortIcon_prazoFinal"></i></span>
                   </th>
                   <th id="thAcoesRelatorio" data-html2canvas-ignore="true" style="width: 11%; min-width: 96px;">Ações</th>
                 </tr>
@@ -2854,6 +2943,49 @@
     </div>
   </div>
 
+  <!-- MODAL: FOTO DE PERFIL DO USUÁRIO -->
+  <div class="modal fade" id="modalFotoPerfilUsuario" tabindex="-1" aria-labelledby="modalFotoPerfilUsuarioLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 18px; overflow: hidden;">
+        <div class="modal-header text-white p-3" style="background: linear-gradient(135deg, #0f172a 0%, #1e40af 100%) !important;">
+          <h5 class="modal-title fw-bold fs-6 mb-0 text-white" id="modalFotoPerfilUsuarioLabel">
+            <i class="fa-solid fa-camera me-2"></i>Foto de Perfil
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body p-4 text-center">
+          <div class="mx-auto mb-3 d-flex align-items-center justify-content-center shadow-sm"
+               style="width: 120px; height: 120px; border-radius: 50%; overflow: hidden; border: 3px solid #2563eb; background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);">
+            <img id="previewFotoPerfilImg" class="d-none" style="width: 100%; height: 100%; object-fit: cover;" alt="Pré-visualização da foto de perfil">
+            <i id="previewFotoPerfilIcone" class="fa-solid fa-user text-white" style="font-size: 2.8rem;"></i>
+          </div>
+
+          <h6 class="fw-bold text-dark mb-1" id="modalFotoPerfilNome">Usuário</h6>
+          <p class="text-muted small mb-3">JPG, PNG ou WebP • ajustada automaticamente em formato circular.</p>
+
+          <input type="file" id="inputFotoPerfilArquivo" class="d-none" accept="image/*" onchange="aoSelecionarArquivoFotoPerfil(event)">
+
+          <div class="d-flex justify-content-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold px-3" onclick="document.getElementById('inputFotoPerfilArquivo').click()">
+              <i class="fa-solid fa-image me-1"></i> Escolher Foto
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill fw-semibold px-3 d-none" id="btnRemoverFotoPerfil" onclick="removerFotoPerfilRascunho()">
+              <i class="fa-solid fa-trash-can me-1"></i> Remover Foto
+            </button>
+          </div>
+
+          <div id="statusFotoPerfilModal" class="small text-muted mt-3"></div>
+        </div>
+        <div class="modal-footer bg-light py-2 px-3">
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary fw-bold px-4" id="btnSalvarFotoPerfil" onclick="salvarFotoPerfilUsuario()">
+            <i class="fa-solid fa-check me-1"></i> Salvar Foto
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- DRAWER LATERAL (OFFCANVAS) GLOBAL PARA TODAS AS ABAS (ESTEIRA E RELATÓRIO) -->
   <div class="offcanvas offcanvas-end offcanvas-drawer-custom" tabindex="-1" id="drawerLateralDemandas" aria-labelledby="drawerTitulo">
     <div class="offcanvas-header border-bottom py-3 px-4 d-flex align-items-center justify-content-between" id="drawerHeader" style="background-color: #ffffff;">
@@ -3695,7 +3827,7 @@
         { id: 'dataInsercao', nome: 'Data de Inserção' },
         { id: 'urgencia', nome: 'Urgência' },
         { id: 'modulo', nome: 'Origem' },
-        { id: 'prazoFinal', nome: 'Prazo Final' },
+        { id: 'prazoFinal', nome: 'Conclusão' },
         { id: 'num', nome: 'ID' },
         { id: 'titulo', nome: 'Demanda' },
         { id: 'diasEstimados', nome: 'Estimado' },
@@ -3826,9 +3958,12 @@
         if (valA === valB) return 0;
         return direcao === 'ASC' ? (valA - valB) : (valB - valA);
       } else if (coluna === 'status') {
+        const isFuturaA = (a.isDemandaFutura === true || (a.status || '').toString().trim().toLowerCase() === 'demanda futura');
+        const isFuturaB = (b.isDemandaFutura === true || (b.status || '').toString().trim().toLowerCase() === 'demanda futura');
+        if (isFuturaA !== isFuturaB) return isFuturaA ? 1 : -1;
         valA = (a.status || '').toLowerCase();
         valB = (b.status || '').toLowerCase();
-        const cmp = valA.localeCompare(valB);
+        const cmp = valA.localeCompare(valB, 'pt-BR');
         return direcao === 'ASC' ? cmp : -cmp;
       } else if (coluna === 'prazoFinal') {
         const pA = a.status === 'Concluída' ? (a.dataConclusao || a.dataPrazo) : a.dataPrazo;
@@ -3852,7 +3987,7 @@
         'diasEstimados': 'Estimado',
         'diasTrabalhados': 'Em Produção',
         'status': 'Status',
-        'prazoFinal': 'Prazo Final'
+        'prazoFinal': 'Conclusão'
       };
       return map[col] || col;
     }
@@ -5277,6 +5412,10 @@
         }
       }
 
+      if (typeof reconciliarFotosPerfilUsuarios === 'function') {
+        reconciliarFotosPerfilUsuarios(dados, isAuthoritative);
+      }
+
       appState.autorizado = true;
       appState.precisaLogin = false;
 
@@ -5327,6 +5466,152 @@
       return cargo.includes('gerente') || cargo.includes('ambos');
     }
 
+    function obterChaveFotoLocalUsuario(email) {
+      const e = String(email || '').trim().toLowerCase();
+      return e ? ('SYSMANAGER_USER_PHOTO_' + e) : '';
+    }
+
+    function obterChaveFotoPendenteLocal(email) {
+      const e = String(email || '').trim().toLowerCase();
+      return e ? ('SYSMANAGER_USER_PHOTO_PENDING_' + e) : '';
+    }
+
+    function obterChaveFotoRemovidaLocal(email) {
+      const e = String(email || '').trim().toLowerCase();
+      return e ? ('SYSMANAGER_USER_PHOTO_REMOVED_' + e) : '';
+    }
+
+    function ehFotoPerfilValida(foto) {
+      return typeof foto === 'string' && foto.trim().startsWith('data:image/') && foto.length <= 30000;
+    }
+
+    function encontrarUsuarioSistema(devId, devNome, emailOpt) {
+      const lista = Array.isArray(appState.usuarios) ? appState.usuarios : [];
+      const emailNorm = String(emailOpt || '').trim().toLowerCase();
+      if (emailNorm) {
+        if (appState.currentUser && (appState.currentUser.email || '').trim().toLowerCase() === emailNorm) {
+          return appState.currentUser;
+        }
+        const byEmail = lista.find(u => u && (u.email || '').trim().toLowerCase() === emailNorm);
+        if (byEmail) return byEmail;
+      }
+
+      const idNorm = String(devId || '').trim().toLowerCase();
+      if (idNorm) {
+        if (appState.currentUser && (appState.currentUser.id || '').trim().toLowerCase() === idNorm) {
+          return appState.currentUser;
+        }
+        const byId = lista.find(u => u && (u.id || '').trim().toLowerCase() === idNorm);
+        if (byId) return byId;
+      }
+
+      const nomeNorm = limparNomeDev(devNome || '').toLowerCase();
+      if (nomeNorm) {
+        if (appState.currentUser && limparNomeDev(appState.currentUser.nome || '').toLowerCase() === nomeNorm) {
+          return appState.currentUser;
+        }
+        const byNome = lista.find(u => u && limparNomeDev(u.nome || '').toLowerCase() === nomeNorm);
+        if (byNome) return byNome;
+      }
+
+      return null;
+    }
+
+    function obterFotoUsuario(devId, devNome, emailOpt) {
+      const u = encontrarUsuarioSistema(devId, devNome, emailOpt);
+      if (u && ehFotoPerfilValida(u.foto)) {
+        return u.foto.trim();
+      }
+      const emailRef = String(emailOpt || (u && u.email) || '').trim().toLowerCase();
+      if (emailRef) {
+        try {
+          const keyRem = obterChaveFotoRemovidaLocal(emailRef);
+          if (keyRem && localStorage.getItem(keyRem) === '1') {
+            return '';
+          }
+          const keyPhoto = obterChaveFotoLocalUsuario(emailRef);
+          const localFoto = keyPhoto ? (localStorage.getItem(keyPhoto) || '') : '';
+          if (ehFotoPerfilValida(localFoto)) return localFoto.trim();
+        } catch (e) {}
+      }
+      return '';
+    }
+
+    function renderizarAvatarDevHtml(devId, devNome) {
+      const devNomeLimpo = limparNomeDev(devNome || 'Desenvolvedor');
+      const nomeEsc = escapeHtml(devNomeLimpo);
+      const iniciais = escapeHtml(obterIniciaisDev(devNomeLimpo));
+      const foto = obterFotoUsuario(devId, devNomeLimpo);
+      if (ehFotoPerfilValida(foto)) {
+        return `<span class="dev-avatar-circle dev-avatar-com-foto" title="${nomeEsc}"><img src="${foto}" alt="${nomeEsc}"></span>`;
+      }
+      return `<span class="dev-avatar-circle" title="${nomeEsc}">${iniciais}</span>`;
+    }
+
+    function reconciliarFotosPerfilUsuarios(dados, isAuthoritative) {
+      const usuarios = Array.isArray(appState.usuarios) ? appState.usuarios : [];
+      const cur = appState.currentUser || null;
+      const servidorSuportaFoto = Boolean(
+        (dados && dados.currentUser && Object.prototype.hasOwnProperty.call(dados.currentUser, 'foto')) ||
+        (Array.isArray(dados && dados.usuarios) && dados.usuarios.some(x => x && Object.prototype.hasOwnProperty.call(x, 'foto')))
+      );
+
+      const processarUsuario = (u) => {
+        if (!u) return;
+        const emailRef = String(u.email || '').trim().toLowerCase();
+        if (!emailRef) return;
+        try {
+          const keyPhoto = obterChaveFotoLocalUsuario(emailRef);
+          const keyPending = obterChaveFotoPendenteLocal(emailRef);
+          const keyRem = obterChaveFotoRemovidaLocal(emailRef);
+          const isPending = keyPending ? (localStorage.getItem(keyPending) === '1') : false;
+          const isRemoved = keyRem ? (localStorage.getItem(keyRem) === '1') : false;
+          const localFoto = keyPhoto ? (localStorage.getItem(keyPhoto) || '') : '';
+
+          if (ehFotoPerfilValida(u.foto)) {
+            if (isAuthoritative && isRemoved && isPending) {
+              u.foto = '';
+            } else {
+              u.foto = u.foto.trim();
+              if (keyPhoto) localStorage.setItem(keyPhoto, u.foto);
+              if (keyRem) localStorage.removeItem(keyRem);
+              if (isAuthoritative && keyPending) localStorage.removeItem(keyPending);
+            }
+          } else {
+            if (isRemoved) {
+              u.foto = '';
+              if (isAuthoritative && servidorSuportaFoto && !isPending && keyRem) {
+                localStorage.removeItem(keyRem);
+              }
+            } else if ((!isAuthoritative || !servidorSuportaFoto || isPending) && ehFotoPerfilValida(localFoto)) {
+              u.foto = localFoto.trim();
+            } else {
+              u.foto = '';
+              if (isAuthoritative && servidorSuportaFoto && keyPhoto) {
+                localStorage.removeItem(keyPhoto);
+              }
+            }
+          }
+        } catch (e) {}
+      };
+
+      usuarios.forEach(processarUsuario);
+      if (cur) {
+        processarUsuario(cur);
+        const curEmail = String(cur.email || '').trim().toLowerCase();
+        const parLista = usuarios.find(x =>
+          (cur.id && x.id === cur.id) || (curEmail && (x.email || '').trim().toLowerCase() === curEmail)
+        );
+        if (parLista) {
+          if (ehFotoPerfilValida(cur.foto) && !ehFotoPerfilValida(parLista.foto)) {
+            parLista.foto = cur.foto;
+          } else if (ehFotoPerfilValida(parLista.foto) && !ehFotoPerfilValida(cur.foto)) {
+            cur.foto = parLista.foto;
+          }
+        }
+      }
+    }
+
     /**
      * ABA PAINEL DO GERENTE: Visível para Gerente de Projetos e irrestrito para nicolasrichardt@gmail.com
      * Exibe o usuário autenticado diretamente
@@ -5349,7 +5634,232 @@
       if (emailEl) {
         emailEl.innerText = appState.currentUser.email || 'Conta autorizada';
       }
+
+      const fotoImg = document.getElementById('navbarUserFotoImg');
+      const fotoIco = document.getElementById('navbarUserFotoIcone');
+      const fotoAtual = obterFotoUsuario(appState.currentUser.id, appState.currentUser.nome, appState.currentUser.email);
+      if (fotoImg && fotoIco) {
+        if (ehFotoPerfilValida(fotoAtual)) {
+          fotoImg.src = fotoAtual;
+          fotoImg.classList.remove('d-none');
+          fotoIco.classList.add('d-none');
+        } else {
+          fotoImg.removeAttribute('src');
+          fotoImg.classList.add('d-none');
+          fotoIco.classList.remove('d-none');
+        }
+      }
     }
+
+    let fotoPerfilRascunho = null;
+
+    function atualizarPreviewModalFotoPerfil(fotoStr) {
+      const img = document.getElementById('previewFotoPerfilImg');
+      const ico = document.getElementById('previewFotoPerfilIcone');
+      const btnRem = document.getElementById('btnRemoverFotoPerfil');
+      const temFoto = ehFotoPerfilValida(fotoStr);
+      if (img && ico) {
+        if (temFoto) {
+          img.src = fotoStr;
+          img.classList.remove('d-none');
+          ico.classList.add('d-none');
+        } else {
+          img.removeAttribute('src');
+          img.classList.add('d-none');
+          ico.classList.remove('d-none');
+        }
+      }
+      if (btnRem) {
+        btnRem.classList.toggle('d-none', !temFoto);
+      }
+    }
+
+    function abrirModalFotoPerfilUsuario() {
+      if (!appState.currentUser) return;
+      const fotoAtual = obterFotoUsuario(appState.currentUser.id, appState.currentUser.nome, appState.currentUser.email);
+      fotoPerfilRascunho = null;
+
+      const elNome = document.getElementById('modalFotoPerfilNome');
+      if (elNome) elNome.innerText = appState.currentUser.nome || 'Usuário';
+
+      const input = document.getElementById('inputFotoPerfilArquivo');
+      if (input) input.value = '';
+
+      const status = document.getElementById('statusFotoPerfilModal');
+      if (status) {
+        status.className = 'small text-muted mt-3';
+        status.innerText = '';
+      }
+
+      atualizarPreviewModalFotoPerfil(fotoAtual);
+
+      const modalEl = document.getElementById('modalFotoPerfilUsuario');
+      if (modalEl) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    }
+    window.abrirModalFotoPerfilUsuario = abrirModalFotoPerfilUsuario;
+
+    function aoSelecionarArquivoFotoPerfil(event) {
+      const input = event && event.target ? event.target : document.getElementById('inputFotoPerfilArquivo');
+      const file = input && input.files ? input.files[0] : null;
+      const status = document.getElementById('statusFotoPerfilModal');
+      if (!file) return;
+
+      if (!file.type || !file.type.startsWith('image/')) {
+        if (status) {
+          status.className = 'small text-danger fw-semibold mt-3';
+          status.innerText = 'Selecione um arquivo de imagem válido (JPG, PNG ou WebP).';
+        }
+        return;
+      }
+
+      if (file.size > 15 * 1024 * 1024) {
+        if (status) {
+          status.className = 'small text-danger fw-semibold mt-3';
+          status.innerText = 'Imagem muito grande. Escolha uma imagem menor que 15 MB.';
+        }
+        return;
+      }
+
+      if (status) {
+        status.className = 'small text-primary mt-3';
+        status.innerText = 'Processando imagem...';
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          try {
+            const w = img.naturalWidth || img.width || 128;
+            const h = img.naturalHeight || img.height || 128;
+            const side = Math.max(1, Math.min(w, h));
+            const sx = Math.max(0, Math.floor((w - side) / 2));
+            const sy = Math.max(0, Math.floor((h - side) / 2));
+
+            const gerarDataUrl = (dim, q) => {
+              const canvas = document.createElement('canvas');
+              canvas.width = dim;
+              canvas.height = dim;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, dim, dim);
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, dim, dim);
+              return canvas.toDataURL('image/jpeg', q);
+            };
+
+            let dataUrl = gerarDataUrl(128, 0.78);
+            if (dataUrl.length > 9000) dataUrl = gerarDataUrl(128, 0.60);
+            if (dataUrl.length > 11000) dataUrl = gerarDataUrl(96, 0.65);
+            if (dataUrl.length > 14000) dataUrl = gerarDataUrl(80, 0.55);
+
+            fotoPerfilRascunho = dataUrl;
+            atualizarPreviewModalFotoPerfil(dataUrl);
+            if (status) {
+              status.className = 'small text-success fw-semibold mt-3';
+              status.innerText = 'Foto pronta! Clique em "Salvar Foto" para confirmar.';
+            }
+          } catch (errCanvas) {
+            if (status) {
+              status.className = 'small text-danger fw-semibold mt-3';
+              status.innerText = 'Não foi possível processar esta imagem.';
+            }
+          }
+        };
+        img.onerror = function() {
+          if (status) {
+            status.className = 'small text-danger fw-semibold mt-3';
+            status.innerText = 'Arquivo de imagem inválido ou corrompido.';
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    window.aoSelecionarArquivoFotoPerfil = aoSelecionarArquivoFotoPerfil;
+
+    function removerFotoPerfilRascunho() {
+      fotoPerfilRascunho = '';
+      const input = document.getElementById('inputFotoPerfilArquivo');
+      if (input) input.value = '';
+      atualizarPreviewModalFotoPerfil('');
+      const status = document.getElementById('statusFotoPerfilModal');
+      if (status) {
+        status.className = 'small text-warning-emphasis fw-semibold mt-3';
+        status.innerText = 'Foto marcada para remoção. Clique em "Salvar Foto" para confirmar.';
+      }
+    }
+    window.removerFotoPerfilRascunho = removerFotoPerfilRascunho;
+
+    function salvarFotoPerfilUsuario() {
+      if (!appState.currentUser) return;
+      if (fotoPerfilRascunho === null) {
+        fecharModalSeguro('modalFotoPerfilUsuario');
+        return;
+      }
+
+      const novaFoto = ehFotoPerfilValida(fotoPerfilRascunho) ? fotoPerfilRascunho.trim() : '';
+      const userEmail = String(appState.currentUser.email || '').trim().toLowerCase();
+      const userId = String(appState.currentUser.id || '').trim();
+
+      appState.currentUser.foto = novaFoto;
+      if (Array.isArray(appState.usuarios)) {
+        appState.usuarios.forEach(u => {
+          if (!u) return;
+          const uEmail = String(u.email || '').trim().toLowerCase();
+          if ((userId && u.id === userId) || (userEmail && uEmail === userEmail)) {
+            u.foto = novaFoto;
+          }
+        });
+      }
+
+      if (userEmail) {
+        try {
+          const keyPhoto = obterChaveFotoLocalUsuario(userEmail);
+          const keyPending = obterChaveFotoPendenteLocal(userEmail);
+          const keyRem = obterChaveFotoRemovidaLocal(userEmail);
+          if (novaFoto) {
+            if (keyPhoto) localStorage.setItem(keyPhoto, novaFoto);
+            if (keyRem) localStorage.removeItem(keyRem);
+          } else {
+            if (keyPhoto) localStorage.removeItem(keyPhoto);
+            if (keyRem) localStorage.setItem(keyRem, '1');
+          }
+          if (keyPending) localStorage.setItem(keyPending, '1');
+        } catch (e) {}
+      }
+
+      salvarCacheLocalUsuario();
+      fotoPerfilRascunho = null;
+      fecharModalSeguro('modalFotoPerfilUsuario');
+
+      atualizarNavbarUsuario();
+      atualizarRelatorioMensal();
+      atualizarTabelaUsuarios();
+      mostrarToast(novaFoto ? 'Foto de perfil atualizada!' : 'Foto de perfil removida!');
+
+      executarNoServidor('atualizarFotoUsuario', {
+        usuarioId: userId,
+        email: userEmail,
+        foto: novaFoto
+      }, res => {
+        if (res && res.success) {
+          if (userEmail) {
+            try {
+              const keyPending = obterChaveFotoPendenteLocal(userEmail);
+              if (keyPending) localStorage.removeItem(keyPending);
+              if (!novaFoto) {
+                const keyRem = obterChaveFotoRemovidaLocal(userEmail);
+                if (keyRem) localStorage.removeItem(keyRem);
+              }
+            } catch (e) {}
+          }
+          salvarCacheLocalUsuario();
+        }
+      }, () => {});
+    }
+    window.salvarFotoPerfilUsuario = salvarFotoPerfilUsuario;
 
     /**
      * Auxiliar para abrir uma lista colapsada caso esteja fechada
@@ -5403,12 +5913,31 @@
     }
     window.navegarParaLista = navegarParaLista;
 
+    function irParaPaginaInicialEsteira(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      const drawerEl = document.getElementById('drawerLateralDemandas');
+      if (drawerEl && drawerEl.classList.contains('show')) {
+        const instDrawer = bootstrap.Offcanvas.getInstance(drawerEl);
+        if (instDrawer) instDrawer.hide();
+      }
+      const btnEsteira = document.getElementById('tab-esteira-btn');
+      if (btnEsteira) {
+        if (!btnEsteira.classList.contains('active')) {
+          bootstrap.Tab.getOrCreateInstance(btnEsteira).show();
+        } else {
+          atualizarAbaEsteira();
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    window.irParaPaginaInicialEsteira = irParaPaginaInicialEsteira;
+
     /**
      * Permite concluir qualquer demanda (Em Andamento ou Atrasada) diretamente com 1 clique
      */
     function finalizarDemandaPorId(tarefaId) {
       try { localStorage.removeItem('SYSMANAGER_FOCO_DFU_PROMOVIDA'); } catch (e) {}
-      const tarefa = appState.tarefas.find(t => t.id === tarefaId);
+      const tarefa = resolverTarefaPorId(tarefaId);
       if (!tarefa) return;
 
       if (!confirm(`Deseja realmente concluir a demanda "${tarefa.titulo}"?`)) return;
@@ -5470,7 +5999,7 @@
      */
     function alternarFocoProducao(tarefaId) {
       try { localStorage.removeItem('SYSMANAGER_FOCO_DFU_PROMOVIDA'); } catch (e) {}
-      const task = appState.tarefas.find(t => t.id === tarefaId);
+      const task = resolverTarefaPorId(tarefaId);
       if (!task) return;
       const devId = task.devId || (appState.currentUser ? appState.currentUser.id : null);
       appState.tarefas.forEach(t => {
@@ -6339,7 +6868,7 @@
      * Abre o Drawer Lateral com o Dossiê Completo de uma Demanda Específica
      */
     function abrirDrawerDetalheDemanda(tarefaId) {
-      let tarefa = appState.tarefas.find(t => t.id === tarefaId);
+      let tarefa = resolverTarefaPorId(tarefaId);
       let isFuturaDossie = false;
       let isAfastamentoDossie = false;
       if (!tarefa && Array.isArray(appState.demandasFuturas)) {
@@ -6499,7 +7028,7 @@
               <div class="p-3 rounded-3 border bg-white h-100">
                 <small class="text-muted d-block mb-1" style="font-size: 0.72rem; text-transform: uppercase; font-weight: 700;">Desenvolvedor Responsável</small>
                 <div class="d-flex align-items-center gap-2 mt-1">
-                  <span class="dev-avatar-circle">${iniciais}</span>
+                  ${renderizarAvatarDevHtml(tarefa.devId, devNomeLimpo)}
                   <div>
                     <span class="fw-bold text-dark small d-block">${devNomeLimpo}</span>
                     <span class="text-muted" style="font-size: 0.7rem;">Membro da equipe</span>
@@ -6616,18 +7145,52 @@
     }
     window.abrirDrawerDetalheDemanda = abrirDrawerDetalheDemanda;
 
+    window.tempIdToRealIdMap = window.tempIdToRealIdMap || {};
     let tarefaSendoIniciadaId = null;
+    let tarefaSendoIniciadaRef = null;
+
+    function resolverTarefaPorId(tarefaId, fallbackRef) {
+      const lista = Array.isArray(appState.tarefas) ? appState.tarefas : [];
+      const idStr = tarefaId ? String(tarefaId).trim() : '';
+      const mappedId = (idStr && window.tempIdToRealIdMap && window.tempIdToRealIdMap[idStr]) || '';
+      if (mappedId) {
+        const byMapped = lista.find(t => t && t.id === mappedId);
+        if (byMapped) return byMapped;
+      }
+      if (idStr) {
+        const byDirect = lista.find(t => t && (t.id === idStr || t._tempId === idStr));
+        if (byDirect) return byDirect;
+        const upper = idStr.toUpperCase();
+        const byCase = lista.find(t => t && t.id && String(t.id).toUpperCase() === upper);
+        if (byCase) return byCase;
+      }
+      if (fallbackRef) {
+        if (fallbackRef.id) {
+          const byRefId = lista.find(t => t && t.id === fallbackRef.id);
+          if (byRefId) return byRefId;
+        }
+        const byRefObj = lista.find(t => t === fallbackRef);
+        if (byRefObj) return byRefObj;
+        const chaveRef = normalizarChaveDevTitulo(fallbackRef);
+        if (chaveRef) {
+          const byKey = lista.find(t => t && normalizarChaveDevTitulo(t) === chaveRef && t.status !== 'Concluída');
+          if (byKey) return byKey;
+        }
+      }
+      return null;
+    }
 
     /**
      * 2º Quando a Demanda é colocada na Esteira, daí sim é perguntado quando ela será concluída!
      */
     function abrirModalIniciarDemanda(tarefaId) {
-      const task = appState.tarefas.find(t => t.id === tarefaId);
+      const task = resolverTarefaPorId(tarefaId);
       if (!task) return;
 
-      tarefaSendoIniciadaId = tarefaId;
+      tarefaSendoIniciadaId = task.id;
+      tarefaSendoIniciadaRef = task;
       const elId = document.getElementById('iniciarDemandaTarefaId');
-      if (elId) elId.value = tarefaId;
+      if (elId) elId.value = task.id;
 
       const elTit = document.getElementById('iniciarDemandaTitulo');
       if (elTit) elTit.innerText = task.titulo;
@@ -6722,8 +7285,15 @@
 
       try { localStorage.removeItem('SYSMANAGER_FOCO_DFU_PROMOVIDA'); } catch (e) {}
       const tarefaId = tarefaSendoIniciadaId || (document.getElementById('iniciarDemandaTarefaId') ? document.getElementById('iniciarDemandaTarefaId').value : null);
-      const task = appState.tarefas.find(t => t.id === tarefaId);
-      if (!task) return;
+      const task = resolverTarefaPorId(tarefaId, tarefaSendoIniciadaRef);
+      if (!task) {
+        mostrarToast('Não foi possível localizar esta demanda. Tente novamente.');
+        fecharModalSeguro('modalIniciarDemandaNaEsteira');
+        return;
+      }
+
+      tarefaSendoIniciadaId = null;
+      tarefaSendoIniciadaRef = null;
 
       const hoje = new Date();
       const hojeIso = formatarDataIso(hoje);
@@ -6758,9 +7328,7 @@
       registrarEntradaFocoLocal(task, devId);
 
       verificarEAtualizarStatusTarefas();
-      try {
-        localStorage.setItem('SYSMANAGER_CACHE', JSON.stringify(appState));
-      } catch(e) {}
+      salvarCacheLocalUsuario();
 
       // Atualização otimista instantânea (0ms)
       atualizarAbaEsteira();
@@ -6768,23 +7336,24 @@
       atualizarRelatorioMensal();
       mostrarToast(`Demanda "${task.titulo}" entrou na esteira! Status: Em Andamento.`);
 
-      // Sincroniza com Google Sheets
-      executarNoServidor('selecionarTarefaAtiva', {
-        tarefaId: task.id,
-        devId: devId,
-        dataInicio: task.dataInicio,
-        dataPrazo: task.dataPrazo,
-        diasEstimados: task.diasEstimados,
-        status: 'Em Andamento'
-      }, res => {
-        if (res && res.success) {
-          limparEdicaoLocal(task.id);
-          idsDesativados.forEach(id => limparEdicaoLocal(id));
-          try {
-            localStorage.setItem('SYSMANAGER_CACHE', JSON.stringify(appState));
-          } catch(e) {}
-        }
-      });
+      // Se a demanda ainda aguarda ID definitivo no servidor (TMP-*), salvarNovaTarefaInstantanea enviará selecionarTarefaAtiva após cadastrarTarefa retornar res.id
+      const isTempPendente = String(task.id || '').toUpperCase().startsWith('TMP-');
+      if (!isTempPendente) {
+        executarNoServidor('selecionarTarefaAtiva', {
+          tarefaId: task.id,
+          devId: devId,
+          dataInicio: task.dataInicio,
+          dataPrazo: task.dataPrazo,
+          diasEstimados: task.diasEstimados,
+          status: 'Em Andamento'
+        }, res => {
+          if (res && res.success) {
+            limparEdicaoLocal(task.id);
+            idsDesativados.forEach(id => limparEdicaoLocal(id));
+            salvarCacheLocalUsuario();
+          }
+        });
+      }
     }
 
     function selecionarComoAtivaInstantanea(tarefaId) {
@@ -6827,12 +7396,13 @@
     }
 
     function excluirDemandaConfirm(tarefaId) {
-      const tarefa = appState.tarefas.find(t => t.id === tarefaId);
+      const tarefa = resolverTarefaPorId(tarefaId);
       if (!tarefa) {
         mostrarToast('Demanda não encontrada.');
         return;
       }
 
+      const targetId = tarefa.id;
       const isGerente = usuarioPodeVerPainelGerente(appState.currentUser);
       const isDono = appState.currentUser && (
         tarefa.devId === appState.currentUser.id || 
@@ -6850,31 +7420,32 @@
       }
 
       // Remoção otimista em 0ms
-      appState.tarefas = appState.tarefas.filter(t => t.id !== tarefaId);
-      appState.historicoFoco = (appState.historicoFoco || []).filter(h => !h || h.tarefaId !== tarefaId);
-      limparEdicaoLocal(tarefaId);
-      try {
-        localStorage.setItem('SYSMANAGER_CACHE', JSON.stringify(appState));
-      } catch(e) {}
+      appState.tarefas = appState.tarefas.filter(t => t && t.id !== targetId && t.id !== tarefaId && t._tempId !== tarefaId);
+      appState.historicoFoco = (appState.historicoFoco || []).filter(h => !h || (h.tarefaId !== targetId && h.tarefaId !== tarefaId));
+      limparEdicaoLocal(targetId);
+      if (tarefa._tempId) limparEdicaoLocal(tarefa._tempId);
+      salvarCacheLocalUsuario();
 
       atualizarAbaEsteira();
       renderizarGraficos();
       atualizarRelatorioMensal();
       mostrarToast('Demanda excluída com sucesso!');
 
-      executarNoServidor(
-        'excluirTarefa',
-        { tarefaId: tarefaId },
-        res => {
-          if (res && !res.success) {
-            console.warn('Aviso ao excluir demanda no servidor:', res.message);
+      if (!String(targetId || '').toUpperCase().startsWith('TMP-')) {
+        executarNoServidor(
+          'excluirTarefa',
+          { tarefaId: targetId },
+          res => {
+            if (res && !res.success) {
+              console.warn('Aviso ao excluir demanda no servidor:', res.message);
+            }
+          },
+          err => {
+            console.error('Erro ao excluir demanda:', err);
+            mostrarToast('Erro de comunicação ao excluir demanda: ' + (err.message || err));
           }
-        },
-        err => {
-          console.error('Erro ao excluir demanda:', err);
-          mostrarToast('Erro de comunicação ao excluir demanda: ' + (err.message || err));
-        }
-      );
+        );
+      }
     }
 
     /**
@@ -6888,7 +7459,8 @@
       const tarefasDev = appState.tarefas.filter(t => t.devId === devId);
       const naoIniciadas = tarefasDev.filter(t => t.status === 'Não Iniciada' || (!t.status && !t.ativo && t.status !== 'Concluída' && t.status !== 'Atrasada'));
 
-      const idxAtual = naoIniciadas.findIndex(t => t.id === tarefaId);
+      const tarefaRef = resolverTarefaPorId(tarefaId);
+      const idxAtual = tarefaRef ? naoIniciadas.findIndex(t => t.id === tarefaRef.id) : -1;
       if (idxAtual === -1) return;
 
       const novoIdx = idxAtual + direcao;
@@ -6973,6 +7545,7 @@
       const tempId = 'TMP-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
       const novaTarefa = {
         id: tempId,
+        _tempId: tempId,
         modulo: modulo,
         demandaExterna: isExterna,
         titulo: titulo,
@@ -7031,7 +7604,10 @@
         res => {
           if (res && res.success && res.id) {
             const realId = res.id;
-            const estavaNaLista = appState.tarefas.some(t => t.id === tempId);
+            window.tempIdToRealIdMap = window.tempIdToRealIdMap || {};
+            window.tempIdToRealIdMap[tempId] = realId;
+
+            const estavaNaLista = appState.tarefas.some(t => t && (t.id === tempId || t._tempId === tempId || t === novaTarefa));
             const editTemp = (function() {
               try {
                 const edits = JSON.parse(localStorage.getItem('SYSMANAGER_LOCAL_EDITS') || '{}');
@@ -7044,12 +7620,24 @@
 
             novaTarefa.id = realId;
             novaTarefa.isNovaDemanda = false;
+            if (tarefaSendoIniciadaId === tempId) tarefaSendoIniciadaId = realId;
+            const inputIniciarId = document.getElementById('iniciarDemandaTarefaId');
+            if (inputIniciarId && inputIniciarId.value === tempId) inputIniciarId.value = realId;
+            const inputEditId = document.getElementById('editTaskId');
+            if (inputEditId && inputEditId.value === tempId) inputEditId.value = realId;
+            if (window.demandaAtualHeroId === tempId) window.demandaAtualHeroId = realId;
+            if (Array.isArray(appState.historicoFoco)) {
+              appState.historicoFoco.forEach(h => {
+                if (h && h.tarefaId === tempId) h.tarefaId = realId;
+              });
+            }
             appState.tarefas = desduplicarTarefasEstado(appState.tarefas);
 
             // Se o usuário já iniciou, concluiu, editou ou excluiu durante a criação no servidor, sincroniza no ID real
             if (!estavaNaLista) {
               executarNoServidor('excluirTarefa', { tarefaId: realId });
-            } else if (editTemp && editTemp.status === 'Em Andamento' && editTemp.dataPrazo) {
+            } else if ((editTemp && editTemp.status === 'Em Andamento' && editTemp.dataPrazo) || (novaTarefa.status === 'Em Andamento' && novaTarefa.dataPrazo)) {
+              salvarEdicaoLocalDemanda(novaTarefa);
               executarNoServidor('selecionarTarefaAtiva', {
                 tarefaId: realId,
                 devId: novaTarefa.devId,
@@ -7057,19 +7645,31 @@
                 dataPrazo: novaTarefa.dataPrazo,
                 diasEstimados: novaTarefa.diasEstimados,
                 status: 'Em Andamento'
+              }, rAtiv => {
+                if (rAtiv && rAtiv.success) {
+                  limparEdicaoLocal(realId);
+                  (appState.tarefas || []).forEach(x => {
+                    if (x && x.devId === novaTarefa.devId && !x.ativo) limparEdicaoLocal(x.id);
+                  });
+                  salvarCacheLocalUsuario();
+                }
               });
-            } else if (editTemp && editTemp.status === 'Concluída') {
+            } else if ((editTemp && editTemp.status === 'Concluída') || novaTarefa.status === 'Concluída') {
+              salvarEdicaoLocalDemanda(novaTarefa);
               executarNoServidor('concluirTarefa', {
                 tarefaId: realId,
                 devId: novaTarefa.devId,
                 dataConclusao: novaTarefa.dataConclusao,
                 diasTrabalhados: novaTarefa.diasTrabalhados
+              }, rConc => {
+                if (rConc && rConc.success) {
+                  limparEdicaoLocal(realId);
+                  salvarCacheLocalUsuario();
+                }
               });
             }
 
-            try {
-              localStorage.setItem('SYSMANAGER_CACHE', JSON.stringify(appState));
-            } catch(e) {}
+            salvarCacheLocalUsuario();
             atualizarAbaEsteira();
             atualizarRelatorioMensal();
           }
@@ -7157,7 +7757,7 @@
       popularModulosUI();
       atualizarSelectsDev();
 
-      const tarefa = appState.tarefas.find(t => t.id === tarefaId || (t.id && tarefaId && t.id.toString().toUpperCase() === tarefaId.toString().toUpperCase()));
+      const tarefa = resolverTarefaPorId(tarefaId);
       if (!tarefa) {
         mostrarToast('Demanda não encontrada.');
         return;
@@ -7649,7 +8249,7 @@
     function salvarEdicaoTarefaInstantanea() {
       const idInput = document.getElementById('editTaskId');
       const tarefaId = idInput ? idInput.value : '';
-      const tarefa = appState.tarefas.find(t => t.id === tarefaId || (t.id && tarefaId && t.id.toString().toUpperCase() === tarefaId.toString().toUpperCase()));
+      const tarefa = resolverTarefaPorId(tarefaId);
 
       if (!tarefa) {
         alert('Demanda não encontrada para edição.');
@@ -7981,7 +8581,12 @@
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><strong>${u.nome}</strong></td>
+          <td>
+            <div class="d-inline-flex align-items-center gap-2">
+              ${renderizarAvatarDevHtml(u.id, u.nome)}
+              <strong>${escapeHtml(u.nome)}</strong>
+            </div>
+          </td>
           <td>
             <small class="text-secondary">
               <i class="fa-brands fa-google text-danger me-1"></i>${u.email || '<span class="text-muted fst-italic">Não informado</span>'}
@@ -8771,7 +9376,7 @@
             <td class="text-start text-break fw-semibold text-dark" style="font-size: 0.85rem;">${t.titulo}</td>
             <td class="text-break" style="padding-left: 2px; padding-right: 2px;">
               <div class="d-inline-flex align-items-center gap-1">
-                <span class="dev-avatar-circle" title="${devNomeLimpo}">${iniciais}</span>
+                ${renderizarAvatarDevHtml(t.devId, devNomeLimpo)}
                 <span class="fw-medium text-dark small text-truncate" style="max-width: 110px;">${devNomeLimpo}</span>
               </div>
             </td>
@@ -8986,7 +9591,7 @@
             <th style="padding: 6px 8px; border: 1px solid #1e293b; width: 115px; text-align: left; font-size: 9px; font-weight: 800; letter-spacing: 0.5px;">DESENVOLVEDOR</th>
             <th style="padding: 6px 8px; border: 1px solid #1e293b; width: 92px; text-align: center; font-size: 9px; font-weight: 800; letter-spacing: 0.5px;">DATA INSERÇÃO</th>
             <th style="padding: 6px 8px; border: 1px solid #1e293b; width: 122px; text-align: center; font-size: 9px; font-weight: 800; letter-spacing: 0.5px;">STATUS</th>
-            <th style="padding: 6px 8px; border: 1px solid #1e293b; width: 88px; text-align: center; font-size: 9px; font-weight: 800; letter-spacing: 0.5px;">PRAZO FINAL</th>
+            <th style="padding: 6px 8px; border: 1px solid #1e293b; width: 88px; text-align: center; font-size: 9px; font-weight: 800; letter-spacing: 0.5px;">CONCLUSÃO</th>
           </tr>
         </thead>
       `;
